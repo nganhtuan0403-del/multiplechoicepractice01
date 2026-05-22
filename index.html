@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Ôn Tập Trắc Nghiệm Tiếng Anh - Fix Lỗi Nút Nộp Bài</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        /* CSS ép cứng hiển thị nút đáp án to rõ trên mọi trình duyệt của Mac */
+        .option-btn {
+            width: 100% !important;
+            text-align: left !important;
+            padding: 1rem !important;
+            border-width: 2px !important;
+            border-radius: 0.75rem !important;
+            font-weight: 500 !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 1rem !important;
+            cursor: pointer !important;
+            transition-property: all !important;
+            transition-duration: 150ms !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800">
+
+    <header class="bg-blue-700 text-white shadow-md py-4 px-6 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+            <h1 class="text-xl font-bold tracking-tight flex items-center gap-2">
+                🇬🇧 ENGLISH QUIZ (10 RANDOM QUESTIONS FROM 100)
+            </h1>
+            <div id="header-timer" class="hidden bg-blue-950/50 px-4 py-1.5 rounded-full font-mono font-bold text-yellow-300 border border-blue-500">
+                ⏱️ Time Left: <span id="global-timer">15:00</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+        
+        <div id="screen-welcome" class="max-w-xl mx-auto bg-white rounded-2xl shadow-xl p-6 sm:p-8 border border-slate-200 mt-6 space-y-6">
+            <div class="text-center space-y-2">
+                <div class="inline-flex p-3 bg-blue-50 rounded-full text-blue-600 font-bold mb-2">📜 Tổng kho dữ liệu: 100 Câu Hỏi</div>
+                <h2 class="text-2xl font-black text-slate-800">Bắt Đầu Luyện Tập</h2>
+                <p class="text-slate-500 text-sm">Hệ thống sẽ bốc ngẫu nhiên <strong>đúng 10 câu hỏi</strong> từ kho 100 câu của Test 1 & 2 để tạo thành một đề thi mới.</p>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Họ và Tên Học Sinh</label>
+                    <input type="text" id="student-name" placeholder="Nhập tên của bạn..." 
+                           class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 outline-none transition-all font-medium text-slate-700">
+                </div>
+
+                <button onclick="initiateQuiz()" class="w-full py-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold rounded-xl shadow-lg shadow-blue-100 transition-all cursor-pointer text-center">
+                    Vào Phòng Thi 🚀
+                </button>
+            </div>
+        </div>
+
+        <div id="screen-quiz" class="hidden grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+            <div class="lg:col-span-3 bg-white rounded-2xl shadow-md border border-slate-200 p-5 sm:p-7 space-y-6">
+                <div class="flex justify-between items-center border-b border-slate-100 pb-4">
+                    <span class="text-xs font-bold bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg" id="quiz-progress-badge">Question 1/10</span>
+                    <span class="text-sm font-medium text-slate-500">Student: <strong class="text-slate-700" id="user-display-name">---</strong></span>
+                </div>
+
+                <div class="space-y-4">
+                    <h3 class="text-lg sm:text-xl font-bold text-slate-800 leading-snug" id="question-title">Đang tải câu hỏi...</h3>
+                    
+                    <div class="flex flex-col gap-3" id="options-box">
+                        </div>
+                </div>
+
+                <div class="flex justify-between items-center pt-4 border-t border-slate-100">
+                    <button onclick="navigateQuestion(-1)" id="btn-prev" class="px-5 py-2.5 border-2 border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold rounded-xl transition-all cursor-pointer disabled:opacity-40">
+                        ← Previous
+                    </button>
+                    <button id="btn-next" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-all cursor-pointer shadow-sm">
+                        Next →
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-5 space-y-4 lg:sticky lg:top-24">
+                <h4 class="font-bold text-xs uppercase tracking-wider text-slate-400">Question Grid</h4>
+                <div class="grid grid-cols-5 gap-2" id="question-grid">
+                    </div>
+                <hr class="border-slate-100 my-2">
+                <button onclick="submitExamPrompt()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all cursor-pointer text-center">
+                    Submit Test ✔️
+                </button>
+            </div>
+        </div>
+
+        <div id="screen-result" class="hidden max-w-4xl mx-auto space-y-6">
+            <div class="bg-white rounded-2xl shadow-xl p-6 sm:p-8 border border-slate-200 text-center space-y-4">
+                <h2 class="text-3xl font-black text-emerald-600">Test Completed!</h2>
+                <p class="text-slate-500 font-medium">Kết quả thi trắc nghiệm của: <span id="res-student-name" class="font-bold text-slate-800"></span></p>
+                
+                <div class="flex justify-center gap-6 py-4">
+                    <div class="bg-slate-50 border border-slate-100 px-6 py-4 rounded-xl">
+                        <span class="block text-xs font-bold text-slate-400 uppercase">Correct Answers</span>
+                        <span class="text-3xl font-black text-emerald-600" id="res-correct-count">0/10</span>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-100 px-6 py-4 rounded-xl">
+                        <span class="block text-xs font-bold text-slate-400 uppercase">Final Score</span>
+                        <span class="text-3xl font-black text-indigo-600" id="res-score-ten">0.00</span>
+                    </div>
+                </div>
+                <button onclick="reloadApp()" class="px-6 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-xl transition-all shadow-md cursor-pointer">
+                    Làm Đề Khác 🔄
+                </button>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-5 sm:p-7 space-y-4">
+                <h3 class="text-lg font-bold text-slate-800 border-b border-slate-100 pb-3">Review & Explanations</h3>
+                <div class="flex flex-col gap-4" id="review-list-box">
+                    </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const rawQuestionBank = [
+            // ====== TEST 1 (1 - 50) ======
+            { id: 1, q: "_________ is the process of digging up the earth to find objects or materials.", o: ["Excavating", "Removing", "Displaying", "Burying"], c: 0 },
+            { id: 2, q: "We had a great time at the _________ last night. The music was amazing.", o: ["atmosphere", "transformation", "pub", "urban oasis"], c: 2 },
+            { id: 3, q: "The artist decided to _________ his painting in the museum.", o: ["confirm", "amaze", "display", "believe"], c: 2 },
+            { id: 4, q: "The kids made a(n) _________ in the sand to play in.", o: ["amphitheatre", "sports stadium", "destination", "hole"], c: 3 },
+            { id: 5, q: "The waiter poured the lemonade into a large _________.", o: ["jug", "local", "botanical garden", "cultural exhibit"], c: 0 },
+            { id: 6, q: "They are planning to _________ the two countries based on their economic growth.", o: ["label", "touch", "compare", "exhibit"], c: 2 },
+            { id: 7, q: "One _________ of the park is its beautiful rose garden.", o: ["structure", "special feature", "diving pool", "chat"], c: 1 },
+            { id: 8, q: "A(n) _________ usually contains information about a product, service, event, or a location. It is typically used for advertising or providing useful details to the reader.", o: ["chatty tone", "encyclopedia", "talent", "leaflet"], c: 3 },
+            { id: 9, q: "Sylvie wore a _________ dress to the ball that sparkled under the lights.", o: ["distinctive", "grand", "legendary", "talented"], c: 1 },
+            { id: 10, q: "The company has recently _________ new equipment for the factory.", o: ["dated", "described", "compared", "purchased"], c: 3 },
+            { id: 11, q: "The government issued a new _________ to celebrate the national holiday.", o: ["stamp", "industrialist", "capacity", "host"], c: 0 },
+            { id: 12, q: "You can find the event schedule on the last page of the _________", o: ["match", "brochure", "competition", "concert venue"], c: 1 },
+            { id: 13, q: "I _________ at how quickly she solved the puzzle.", o: ["speculated", "marveled", "installed", "admired"], c: 1 },
+            { id: 14, q: "I think I’ve found a good _________ for our picnic near the lake.", o: ["arena", "maintenance", "spot", "grass court"], c: 2 },
+            { id: 15, q: "I have a new science _________ to work on.", o: ["project", "history", "inspiration", "artist"], c: 0 },
+            { id: 16, q: "Last weekend, my family went to the _________ and had a great time riding the roller coasters.", o: ["poet", "composer", "imperial cuisine", "amusement park"], c: 3 },
+            { id: 17, q: "Tourists from around the world visit Machu Picchu to explore its _________.", o: ["archaeologists", "renovations", "treasures", "ancient ruins"], c: 3 },
+            { id: 18, q: "The _________ is practicing her tricks at the park.", o: ["roller skater", "location", "pub", "mud"], c: 0 },
+            { id: 19, q: "A _________ contains both wild and cultivated plants, often for educational and research purposes.", o: ["botanical garden", "soldier", "belief", "drawing"], c: 0 },
+            { id: 20, q: "The museum has a new _________ showcasing traditional clothing from different countries.", o: ["hole", "jug", "cultural exhibit", "coin"], c: 2 },
+            { id: 21, q: "If you want your writing to sound more personal and friendly, use a _________ tone.", o: ["colourful", "crowded", "industrial", "chatty"], c: 3 },
+            { id: 22, q: "He bought a new set of _________ for his library to help his children with their studies.", o: ["exhibits", "builders", "encyclopedias", "descriptions"], c: 2 },
+            { id: 23, q: "The restaurant was too _________, so we decided to eat somewhere else.", o: ["industrialized", "spectacular", "crowded", "unusual"], c: 2 },
+            { id: 24, q: "The singer received a standing ovation for her _________ performance.", o: ["well-known", "spectacular", "partial", "retractable"], c: 1 },
+            { id: 25, q: "His book is _________ and has been translated into multiple languages.", o: ["well-known", "competitive", "historical", "central"], c: 0 },
+            { id: 26, q: "This factory is currently running at full _________ to meet demand.", o: ["speculation", "capacity", "industrial site", "neighborhood"], c: 1 },
+            { id: 27, q: "The country will _________the upcoming World Cup next year.", o: ["purchase", "explore", "host", "marvel"], c: 2 },
+            { id: 28, q: "Have you ever visited a famous _________ like Madison Square Garden?", o: ["bicycle lane", "concert venue", "similarity", "difference"], c: 1 },
+            { id: 29, q: "The company is trying to expand its presence in the global _________", o: ["special feature", "leaflet", "landmark", "arena"], c: 3 },
+            { id: 30, q: "Communication is _________ to the success of any relationship.", o: ["central", "royal", "archaeological", "ancient"], c: 0 },
+            { id: 31, q: "His experiences in the mountains were his _________ for the novel.", o: ["installation", "inspiration", "souvenir", "admiration"], c: 1 },
+            { id: 32, q: "The famous _________ Mozart composed many symphonies during the 18th century.", o: ["composer", "metalwork", "postcard", "stamp"], c: 0 },
+            { id: 33, q: "The volunteers _________ food to the homeless every weekend.", o: ["accommodate", "serve", "improve", "transform"], c: 1 },
+            { id: 34, q: "In the past, people _________ large pits to find water in dry areas.", o: ["chatted", "industrialized", "hosted", "excavated"], c: 3 },
+            { id: 35, q: "Sylvie is looking for the _________ of the nearest bus stop.", o: ["significance", "brochure", "exploration", "location"], c: 3 },
+            { id: 36, q: "Sylvie will _________ the files from her desk at the end of the day.", o: ["compete", "maintain", "remove", "preserve"], c: 2 },
+            { id: 37, q: "The _________ march into the park.", o: ["soldiers", "cathedrals", "stained-glass windows", "carvings"], c: 0 },
+            { id: 38, q: "Don’t _________ that! It’s very hot.", o: ["serve", "destroy", "touch", "build"], c: 2 },
+            { id: 39, q: "My uncle is a(n) _________ who constructs houses and buildings.", o: ["accommodation", "spot", "photographer", "builder"], c: 3 },
+            { id: 40, q: "The city has recently built a new _________ for cyclists to ride safely.", o: ["façade", "bicycle lane", "backdrop", "feature"], c: 1 },
+            { id: 41, q: "A(n) _________ of the book is the surprising twist in the final chapter.", o: ["special feature", "improvement", "project", "skatepark"], c: 0 },
+            { id: 42, q: "The palace had _________ gardens that stretched for miles.", o: ["ordinary", "grand", "incredible", "accidental"], c: 1 },
+            { id: 43, q: "The students in the workshop are learning how to create sculptures using _________.", o: ["elevated railway line", "pedestrian walkway", "metalwork", "amusement park"], c: 2 },
+            { id: 44, q: "Could you please send me a(n) _________ when you arrive in Italy?", o: ["postcard", "leisure facility", "ancient ruin", "open-air cinema"], c: 0 },
+            { id: 45, q: "The _________ contains detailed information about the destinations.", o: ["roller skater", "heavy traffic", "industrial site", "brochure"], c: 3 },
+            { id: 46, q: "They were _________ by the magician’s tricks.", o: ["demolished", "marveled", "constructed", "found"], c: 1 },
+            { id: 47, q: "The museum is famous for its collection of _________ artworks.", o: ["amazing", "stunning", "believable", "current"], c: 1 },
+            { id: 48, q: "We are planning to meet at the same _________ as last time.", o: ["green space", "music venue", "spot", "public transport"], c: 2 },
+            { id: 49, q: "The actor’s performance was impressive, even with a minimal _________.", o: ["backdrop", "mural", "urban oasis", "amphitheatre"], c: 0 },
+            { id: 50, q: "The company is planning to launch a new _________ next month.", o: ["project", "sports stadium", "forestry", "livestock"], c: 0 },
+
+            // ====== TEST 2 (51 - 100) ======
+            { id: 51, q: "1. I feel very proud because my _________ won first prize in the competition.", o: ["destination", "local", "botanical garden", "project"], c: 3 },
+            { id: 52, q: "2. A(n) _________ is a place where people go to enjoy rides, games, and attractions.", o: ["botanical garden", "cultural exhibit", "structure", "amusement park"], c: 3 },
+            { id: 53, q: "3. The _________ on the farm are well taken care of and have plenty of space to graze.", o: ["livestock", "diving pool", "chat", "encyclopedia"], c: 0 },
+            { id: 54, q: "4. We decided to visit a _________ restaurant to try some traditional dishes.", o: ["unbelievable", "descriptive", "local", "similar"], c: 2 },
+            { id: 55, q: "5. The students were excited to learn more about the _________ at the art gallery.", o: ["chatty tone", "distinction", "cultural exhibit", "talent"], c: 2 },
+            { id: 56, q: "6. The _________ of the new building is modern and unique.", o: ["industry", "structure", "capacity", "arch"], c: 1 },
+            { id: 57, q: "7. The teacher encouraged the students to consult the _________ for more accurate information.", o: ["encyclopedia", "host", "match", "concert venue"], c: 0 },
+            { id: 58, q: "8. We went to the museum early to avoid the _________ hours.", o: ["different", "admirable", "grand", "crowded"], c: 3 },
+            { id: 59, q: "9. That car crash on the highway was so _________ that it made headlines across the country.", o: ["complex", "spectacular", "vast", "antique"], c: 1 },
+            { id: 60, q: "10. This city is _________ for its ancient architecture.", o: ["significant", "well-known", "stunning", "unique"], c: 1 },
+            { id: 61, q: "11. A car's fuel tank _________ refers to the maximum amount of fuel it can hold.", o: ["capacity", "arena", "maintenance", "grass court"], c: 0 },
+            { id: 62, q: "12. The _________ was built to commemorate the victory of the emperor.", o: ["history", "inspiration", "arch", "artist"], c: 2 },
+            { id: 63, q: "13. A good _________ needs excellent sound systems and comfortable seating.", o: ["poet", "concert venue", "composer", "imperial cuisine"], c: 1 },
+            { id: 64, q: "14. The topic of climate change is _________ to the discussion of global policies.", o: ["central", "vibrant", "urban", "thrilling"], c: 0 },
+            { id: 65, q: "15. The museum has been working hard to _________ ancient artifacts for display.", o: ["locate", "preserve", "uncover", "examine"], c: 1 },
+            { id: 66, q: "16. My brother wants to become a(n) _________ when he grows up.", o: ["archaeologist", "renovation", "treasure", "artist"], c: 3 },
+            { id: 67, q: "17. Royal meals are often associated with _________.", o: ["location", "pub", "mud", "imperial cuisine"], c: 3 },
+            { id: 68, q: "18. The prince gave a _________ speech to the people of the kingdom.", o: ["chatty", "distinctive", "legendary", "royal"], c: 3 },
+            { id: 70, q: "19. I found a _________ chest full of coins at the bottom of the ocean.", o: ["confirmation", "soldier", "treasure", "belief"], c: 2 },
+            { id: 71, q: "20. The _________ of the event is in the city center.", o: ["location", "drawing", "hole", "jug"], c: 0 },
+            { id: 72, q: "21. Sylvie cleaned her boots because they were full of _________.", o: ["coin", "mud", "exhibition", "builder"], c: 1 },
+            { id: 73, q: "22. Sylvie was proud to _________ her achievements during the presentation.", o: ["inspect", "renovate", "excavate", "display"], c: 3 },
+            { id: 74, q: "23. He fell into the _________ while digging in the yard.", o: ["description", "hole", "speculation", "industrial site"], c: 1 },
+            { id: 75, q: "24. He dug a deep _________.", o: ["neighborhood", "hole", "bicycle lane", "difference"], c: 1 },
+            { id: 76, q: "25. He collected rare _________ from different countries.", o: ["special features", "leaflets", "coins", "landmarks"], c: 2 },
+            { id: 77, q: "26. The _________ of the factory has improved due to the new regulations on safety and environment.", o: ["industrial site", "installation", "souvenir", "admiration"], c: 1 },
+            { id: 78, q: "27. People should ride their bicycles safely in the _________", o: ["interior", "bicycle lane", "metalwork", "postcard"], c: 1 },
+            { id: 79, q: "28. The tourist office gave us a(n) _________ about the best places to visit in the city.", o: ["leaflet", "stamp", "brochure", "exploration"], c: 0 },
+            { id: 80, q: "29. The _________ staircase in the mansion was made of marble.", o: ["distinct", "talented", "colourful", "grand"], c: 3 },
+            { id: 81, q: "30. _________ involves shaping, welding, and crafting metals to create items like sculptures, tools, and structures.", o: ["Metalwork", "Architecture", "Stained-glass window", "Carving"], c: 0 },
+            { id: 82, q: "31. Online _________ are becoming increasingly popular due to their convenience.", o: ["accommodations", "purchases", "worshippers", "spots"], c: 1 },
+            { id: 83, q: "32. The view from the top of the mountain was absolutely _________.", o: ["crowded", "industrial", "spectacular", "stunning"], c: 3 },
+            { id: 84, q: "33. The _________ captured beautiful photos of the landscape.", o: ["facade", "photographer", "backdrop", "feature"], c: 1 },
+            { id: 85, q: "34. The festival was held against the _________ of a beautiful sunset.", o: ["backdrop", "improvement", "project", "skatepark"], c: 0 },
+            { id: 86, q: "35. My friends and I love going to the _________ during summer vacation.", o: ["elevated railway line", "pedestrian walkway", "amusement park", "leisure facility"], c: 2 },
+            { id: 87, q: "36. The movie will be shown at the _________ tonight, so bring a blanket and some popcorn.", o: ["ancient ruin", "roller skater", "open-air cinema", "heavy traffic"], c: 2 },
+            { id: 88, q: "37. The artist painted a beautiful _________ on the wall of the school.", o: ["industrial site", "green space", "music venue", "mural"], c: 3 },
+            { id: 89, q: "38. The farmer raised a variety of _________ on his farm, including cows, sheep, and chickens.", o: ["public transport", "livestock", "mural", "vibrancy"], c: 1 },
+            { id: 90, q: "39. The roller coaster ride was so _________ that I screamed the whole way through.", o: ["industrialized", "thrilling", "unusual", "well-known"], c: 1 },
+            { id: 91, q: "40. The _________ is usually deeper than a regular swimming pool and often has diving boards.", o: ["diving pool", "atmosphere", "transformation", "urban oasis"], c: 0 },
+            { id: 92, q: "41. All of these animals are considered _________.", o: ["sports stadium", "amphitheatre", "livestock", "forestry"], c: 2 },
+            { id: 93, q: "42. The airport is the _________ of the flight to Paris.", o: ["destination", "livestock", "purchase", "local"], c: 0 },
+            { id: 94, q: "43. A _________ is a special pool designed for diving, with a deeper area to dive safely.", o: ["botanical garden", "cultural exhibit", "diving pool", "structure"], c: 2 },
+            { id: 95, q: "44. The _________ contained an article about the ancient pyramids of Egypt.", o: ["diving pool", "chatty tone", "encyclopedia", "distinction"], c: 2 },
+            { id: 96, q: "45. The festival was extremely _________ with people from all over the country.", o: ["partial", "crowded", "retractable", "competitive"], c: 1 },
+            { id: 97, q: "46. The restaurant is _________ for its delicious Italian cuisine.", o: ["historical", "central", "royal", "well-known"], c: 3 },
+            { id: 98, q: "47. She has an incredible _________ for memorizing large amounts of information.", o: ["capacity", "talent", "industry", "arch"], c: 1 },
+            { id: 99, q: "48. A _________ pen is one where the tip can be pushed back inside the casing.", o: ["archaeological", "retractable", "ancient", "ordinary"], c: 1 },
+            { id: 100, q: "49. Players often prefer a(n) _________ because it allows for faster gameplay compared to clay courts.", o: ["grass court", "industrialist", "host", "match"], c: 0 }
+        ];
+
+        let activeQuestions = [];
+        let currentIdx = 0;
+        let studentAnswers = {}; 
+        let durationSeconds = 15 * 60; // 15 phút làm bài
+        let timerTicker = null;
+
+        function initiateQuiz() {
+            const name = document.getElementById('student-name').value.trim();
+            if (!name) {
+                alert("Bro vui lòng nhập họ tên trước khi vào phòng thi nhen!");
+                return;
+            }
+            
+            document.getElementById('user-display-name').innerText = name;
+
+            let pool = [];
+            rawQuestionBank.forEach(item => {
+                pool.push({
+                    id: item.id,
+                    q: item.q,
+                    options: [...item.o],
+                    c: item.c
+                });
+            });
+
+            // Xáo trộn bốc 10 câu ngẫu nhiên từ kho 100 câu
+            for (let i = pool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [pool[i], pool[j]] = [pool[j], pool[i]];
+            }
+            activeQuestions = pool.slice(0, 10); 
+
+            document.getElementById('screen-welcome').classList.add('hidden');
+            document.getElementById('screen-quiz').classList.remove('hidden');
+            document.getElementById('header-timer').classList.remove('hidden');
+
+            currentIdx = 0;
+            studentAnswers = {};
+            durationSeconds = 15 * 60; 
+            buildQuestionGrid();
+            renderActiveQuestion();
+            kickoffTimer();
+        }
+
+        function buildQuestionGrid() {
+            const gridBox = document.getElementById('question-grid');
+            gridBox.innerHTML = '';
+            activeQuestions.forEach((_, index) => {
+                const btn = document.createElement('button');
+                btn.id = `grid-node-${index}`;
+                btn.innerText = index + 1;
+                btn.className = "py-2 text-sm font-bold rounded-lg border text-center transition-all cursor-pointer bg-white border-slate-200 text-slate-600 hover:border-slate-400";
+                btn.onclick = () => {
+                    currentIdx = index;
+                    renderActiveQuestion();
+                };
+                gridBox.appendChild(btn);
+            });
+        }
+
+        function renderActiveQuestion() {
+            if (activeQuestions.length === 0) return;
+            const item = activeQuestions[currentIdx];
+
+            document.getElementById('quiz-progress-badge').innerText = `Question ${currentIdx + 1}/${activeQuestions.length} (Gốc: Câu ${item.id})`;
+            document.getElementById('question-title').innerText = item.q;
+            document.getElementById('btn-prev').disabled = currentIdx === 0;
+
+            const nextBtn = document.getElementById('btn-next');
+            
+            // FIX LỖI TRIỆT ĐỂ: Nếu là câu cuối cùng (chỉ số 9 tương đương câu 10), gán hàm nộp bài trực tiếp
+            if (currentIdx === activeQuestions.length - 1) {
+                nextBtn.innerText = "Submit Test 🚀";
+                nextBtn.onclick = submitExamPrompt;
+            } else {
+                nextBtn.innerText = "Next →";
+                nextBtn.onclick = () => navigateQuestion(1);
+            }
+
+            const optionsBox = document.getElementById('options-box');
+            optionsBox.innerHTML = '';
+            const abcd = ["A", "B", "C", "D"];
+            
+            item.options.forEach((opt, idx) => {
+                const isSelected = studentAnswers[currentIdx] === idx;
+                const optBtn = document.createElement('button');
+                
+                optBtn.className = "option-btn text-slate-700 shadow-sm";
+                if (isSelected) {
+                    optBtn.style.backgroundColor = "#dbeafe"; 
+                    optBtn.style.borderColor = "#1d4ed8";     
+                    optBtn.style.color = "#1e3a8a";           
+                } else {
+                    optBtn.style.backgroundColor = "#ffffff"; 
+                    optBtn.style.borderColor = "#e2e8f0";     
+                }
+                
+                optBtn.innerHTML = `
+                    <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
+                        isSelected ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-500'
+                    }">${abcd[idx]}</span>
+                    <span class="text-sm sm:text-base">${opt}</span>
+                `;
+                
+                optBtn.onclick = () => selectChoice(idx);
+                optionsBox.appendChild(optBtn);
+            });
+
+            activeQuestions.forEach((_, index) => {
+                const node = document.getElementById(`grid-node-${index}`);
+                if (!node) return;
+                
+                if (index === currentIdx) {
+                    node.style.borderWidth = "2px";
+                    node.style.borderColor = "#1d4ed8";
+                    node.style.color = "#1d4ed8";
+                } else {
+                    node.style.borderWidth = "1px";
+                    node.style.borderColor = "#e2e8f0";
+                }
+                
+                if (studentAnswers[index] !== undefined) {
+                    node.style.backgroundColor = "#1d4ed8";
+                    node.style.color = "#ffffff";
+                } else {
+                    if (index !== currentIdx) {
+                        node.style.backgroundColor = "#ffffff";
+                        node.style.color = "#475569";
+                    }
+                }
+            });
+        }
+
+        function selectChoice(idx) {
+            studentAnswers[currentIdx] = idx;
+            renderActiveQuestion();
+        }
+
+        function navigateQuestion(step) {
+            currentIdx += step;
+            if (currentIdx < 0) currentIdx = 0;
+            if (currentIdx >= activeQuestions.length) currentIdx = activeQuestions.length - 1;
+            renderActiveQuestion();
+        }
+
+        function kickoffTimer() {
+            clearInterval(timerTicker);
+            timerTicker = setInterval(() => {
+                durationSeconds--;
+                if (durationSeconds <= 0) {
+                    clearInterval(timerTicker);
+                    alert("Time is up! Submitting exam automatically.");
+                    evaluateAndDisplayGrade();
+                } else {
+                    const mins = Math.floor(durationSeconds / 60).toString().padStart(2, '0');
+                    const secs = (durationSeconds % 60).toString().padStart(2, '0');
+                    document.getElementById('global-timer').innerText = `${mins}:${secs}`;
+                }
+            }, 1000);
+        }
+
+        function submitExamPrompt() {
+            const currentDone = Object.keys(studentAnswers).length;
+            const total = activeQuestions.length;
+            
+            if (currentDone < total) {
+                if(!confirm(`Bro mới làm được ${currentDone}/${total} câu thôi đó. Vẫn muốn nộp bài chứ?`)) {
+                    return;
+                }
+            } else {
+                if(!confirm("Bro chắc chắn muốn nộp bài chấm điểm chứ?")) {
+                    return;
+                }
+            }
+            clearInterval(timerTicker);
+            evaluateAndDisplayGrade();
+        }
+
+        function evaluateAndDisplayGrade() {
+            document.getElementById('screen-quiz').classList.add('hidden');
+            document.getElementById('header-timer').classList.add('hidden');
+            document.getElementById('screen-result').classList.remove('hidden');
+
+            let rightCount = 0;
+            activeQuestions.forEach((item, index) => {
+                if (studentAnswers[index] === item.c) {
+                    rightCount++;
+                }
+            });
+
+            const finalScoreTen = ((rightCount / activeQuestions.length) * 10).toFixed(2);
+            
+            document.getElementById('res-student-name').innerText = document.getElementById('student-name').value;
+            document.getElementById('res-correct-count').innerText = `${rightCount}/${activeQuestions.length}`;
+            document.getElementById('res-score-ten').innerText = finalScoreTen;
+
+            const reviewContainer = document.getElementById('review-list-box');
+            reviewContainer.innerHTML = '';
+            const abcd = ["A", "B", "C", "D"];
+
+            activeQuestions.forEach((item, index) => {
+                const userAns = studentAnswers[index];
+                const isRight = userAns === item.c;
+
+                const wrapper = document.createElement('div');
+                wrapper.className = `p-4 sm:p-5 rounded-xl border-2 ${
+                    isRight ? 'bg-emerald-50 border-emerald-100' : 'bg-rose-50 border-rose-100'
+                }`;
+
+                let explanationText = `<p class="text-xs text-emerald-700 mt-2 font-medium">➡️ Correct Answer: <strong>${abcd[item.c]}. ${item.options[item.c]}</strong></p>`;
+
+                wrapper.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <span class="mt-0.5 text-xs font-bold px-2 py-0.5 rounded ${isRight ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
+                            ${isRight ? 'Correct' : 'Incorrect'}
+                        </span>
+                        <div class="space-y-1 flex-1">
+                            <h4 class="font-bold text-slate-800 text-sm sm:text-base">${item.q}</h4>
+                            <p class="text-xs text-slate-500">Your choice: <span class="font-semibold ${isRight ? 'text-emerald-700' : 'text-rose-700'}">${userAns === undefined ? 'Skipped' : abcd[userAns] + '. ' + item.options[userAns]}</span></p>
+                            ${explanationText}
+                        </div>
+                    </div>
+                `;
+                reviewContainer.appendChild(wrapper);
+            });
+        }
+
+        function reloadApp() {
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('screen-welcome').classList.remove('hidden');
+            document.getElementById('student-name').value = '';
+        }
+    </script>
+</body>
+</html>
